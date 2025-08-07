@@ -1,0 +1,169 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Play Nine Scorekeeper</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background: #f8f9fa;
+      color: #333;
+    }
+    h1 {
+      text-align: center;
+    }
+    .player-setup {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .player-setup input {
+      padding: 5px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    table th, table td {
+      border: 1px solid #ccc;
+      text-align: center;
+      padding: 8px;
+    }
+    table th {
+      background: #eee;
+    }
+    input.score-input {
+      width: 60px;
+      text-align: center;
+    }
+    .controls {
+      margin-top: 20px;
+      text-align: center;
+    }
+    .winner-banner {
+      margin-top: 20px;
+      font-size: 1.2em;
+      font-weight: bold;
+      text-align: center;
+      color: green;
+    }
+  </style>
+</head>
+<body>
+
+<h1>Play Nine Scorekeeper</h1>
+
+<div class="player-setup">
+  <input type="text" id="playerNames" placeholder="Enter player names (comma separated)">
+  <button onclick="startGame()">Start Game</button>
+</div>
+
+<div id="scoreTableContainer"></div>
+
+<div class="controls" id="controls" style="display:none">
+  <button onclick="nextRound()">Next Round</button>
+  <button onclick="resetGame()">Reset Game</button>
+</div>
+
+<div class="winner-banner" id="winnerBanner"></div>
+
+<script>
+  let players = [];
+  let currentRound = 0;
+  const MAX_ROUNDS = 9;
+
+  function startGame() {
+    const names = document.getElementById('playerNames').value.split(',').map(n => n.trim()).filter(n => n);
+    if (names.length < 2 || names.length > 6) {
+      alert("Please enter between 2 and 6 players.");
+      return;
+    }
+
+    players = names.map(name => ({ name, scores: Array(MAX_ROUNDS).fill(null), total: 0 }));
+    currentRound = 0;
+
+    document.getElementById('controls').style.display = 'block';
+    renderTable();
+  }
+
+  function renderTable() {
+    const container = document.getElementById('scoreTableContainer');
+    let html = '<table><thead><tr><th>Player</th>';
+
+    for (let r = 0; r < MAX_ROUNDS; r++) {
+      html += `<th>R${r + 1}</th>`;
+    }
+    html += '<th>Total</th></tr></thead><tbody>';
+
+    players.forEach((player, pi) => {
+      html += `<tr><td>${player.name}</td>`;
+      for (let r = 0; r < MAX_ROUNDS; r++) {
+        if (r === currentRound) {
+          html += `<td><input class="score-input" type="number" value="${player.scores[r] ?? ''}" onchange="updateScore(${pi}, ${r}, this.value)"></td>`;
+        } else {
+          html += `<td>${player.scores[r] ?? ''}</td>`;
+        }
+      }
+      html += `<td>${player.total}</td></tr>`;
+    });
+
+    html += '</tbody></table>';
+    container.innerHTML = html;
+  }
+
+  function updateScore(playerIndex, roundIndex, value) {
+    const val = parseInt(value);
+    if (isNaN(val) || val < 0) return;
+    players[playerIndex].scores[roundIndex] = val;
+    calculateTotals();
+    renderTable();
+  }
+
+  function calculateTotals() {
+    players.forEach(p => {
+      p.total = p.scores.reduce((acc, score) => acc + (score ?? 0), 0);
+    });
+  }
+
+  function nextRound() {
+    if (!players.every(p => typeof p.scores[currentRound] === 'number')) {
+      alert("Please fill in all scores for this round.");
+      return;
+    }
+
+    if (currentRound < MAX_ROUNDS - 1) {
+      currentRound++;
+      renderTable();
+    } else {
+      declareWinner();
+    }
+  }
+
+  function declareWinner() {
+    calculateTotals();
+    const minScore = Math.min(...players.map(p => p.total));
+    const winners = players.filter(p => p.total === minScore).map(p => p.name);
+    const banner = document.getElementById('winnerBanner');
+    banner.textContent = winners.length === 1
+      ? `🏆 Winner: ${winners[0]}!`
+      : `🏆 It's a tie between: ${winners.join(', ')}`;
+  }
+
+  function resetGame() {
+    if (confirm("Reset the game?")) {
+      players = [];
+      currentRound = 0;
+      document.getElementById('scoreTableContainer').innerHTML = '';
+      document.getElementById('controls').style.display = 'none';
+      document.getElementById('winnerBanner').textContent = '';
+      document.getElementById('playerNames').value = '';
+    }
+  }
+</script>
+
+</body>
+</html>
